@@ -1,0 +1,203 @@
+// void records 2 :: 02 / shelf
+import { $, $$, debounce, el, fmtTime } from '../core/util.js';
+import { DB, isFav, save, toggleFav } from '../core/state.js';
+import { load, durationOf, nowPlaying } from '../audio/player.js';
+import { emit } from '../core/bus.js';
+import { wordsKind, hasWords } from '../core/lyrics.js';
+
+const FILTERS = [
+  ['all', 'all'],
+  ['starred', 'starred'],
+  ['played', 'played'],
+  ['unplayed', 'unplayed'],
+  ['videos', 'video'],
+  ['audio', 'audio'],
+  ['lyrics', 'lyrics'],
+  ['synced', 'synced'],
+  ['wordSync', 'word synced'],
+];
+
+const state = {
+  filter: 'all',
+  sort: 'shelf',
+  q: '',
+  tracks: [],
+  rows: null,
+  empty: null,
+  count: null,
+};
+
+export function initShelf({ tracks }) {
+  state.tracks = tracks;
+  state.rows = $('#rows');
+  state.empty = $('#shelfEmpty');
+  state.count = $('#shelfCount');
+  renderFilters();
+  renderShelf();
+
+  const search = $('#search');
+  if (search) {
+    const run = debounce(() => { state.q = search.value.trim().toLowerCase(); renderShelf(); }, 120);
+    search.addEventListener('input', run);
+  }
+
+  const sort = $('#sort');
+  if (sort) {
+    sort.value = state.sort;
+    sort.addEventListener('change', () => {
+      state.sort = sort.value;
+      renderShelf();
+      if (state.sort === 'recent') emit('sortRecent');
+    });
+  }
+
+  state.rows?.addEventListener('click', onRowClick);
+
+  const nav = document.querySelector('.navItem[data-view="shelf"] .navCount');
+  if (nav) nav.textContent = String(tracks.length);
+}
+
+function renderFilters() {
+  const host = $('#filters');
+  if (!host) return;
+  host.textContent = '';
+  for (const [id, label] of FILTERS) {
+    const b = el('button', { class: 'chipBtn' + (state.filter === id ? ' isOn' : ''), type: 'button', text: label });
+    b.addEventListener('click', () => {
+      state.filter = id;
+      renderFilters();
+      renderShelf();
+    });
+    host.appendChild(b);
+  }
+}
+
+function passes(t) {
+  if (state.q) {
+    const hay = (t.n + ' ' + t.f + ' ' + (t.a || []).join(' ')).toLowerCase();
+    if (!hay.includes(state.q)) return false;
+  }
+  switch (state.filter) {
+    case 'starred': return isFav(t.id);
+    case 'played': return (DB.plays[t.id] || 0) > 0;
+    case 'unplayed': return !(DB.plays[t.id] || 0);
+    case 'videos': return !!t.vid;
+    case 'audio': return !t.vid;
+    case 'lyrics': return hasWords(t.f);
+    case 'synced': {
+      const k = wordsKind(t.f);
+      return k === 'synced' || k === 'word';
+    }
+    case 'wordSync': return wordsKind(t.f) === 'word';
+    default: return true;
+  }
+}
+
+function sortList(list) {
+  const out = list.map((t, i) => ({ t, i }));
+  switch (state.sort) {
+    case 'az': out.sort((a, b) => a.t.n.localeCompare(b.t.n)); break;
+    case 'za': out.sort((a, b) => b.t.n.localeCompare(a.t.n)); break;
+    case 'spins': out.sort((a, b) => (DB.plays[b.t.id] || 0) - (DB.plays[a.t.id] || 0) || a.t.n.localeCompare(b.t.n)); break;
+    case 'recent': {
+      const rank = new Map();
+      DB.hist.forEach((h, i) => { if (!rank.has(h.id)) rank.set(h.id, i); });
+      out.sort((a, b) => (rank.get(a.t.id) ?? 1e9) - (rank.get(b.t.id) ?? 1e9));
+      break;
+    }
+    case 'pack': out.sort((a, b) => (a.t.p || 'zzz').localeCompare(b.t.p || 'zzz') || a.t.n.localeCompare(b.t.n)); break;
+    default: break;
+  }
+  return out.map((x) => x.t);
+}
+
+export function renderShelf() {
+  if (!state.rows) return;
+  const list = sortList(state.tracks.filter(passes));
+  const frag = document.createDocumentFragment();
+  const current = nowPlaying();
+
+  list.forEach((t, i) => {
+    const plays = DB.plays[t.id] || 0;
+    const dur = durationOf(t);
+    const row = el('div', {
+      class: 'row' + (current && current.id === t.id ? ' isOn' : ''),
+      dataset: { id: t.id },
+      role: 'button',
+      tabindex: '0',
+      title: t.f,
+    }, [
+      el('span', { class: 'rowNum', text: String(i + 1).padStart(3, '0') }),
+      el('span', { class: 'rowName' }, [document.createTextNode(t.n), t.vid ? el('span', { class: 'rowVid', text: 'VID' }) : null]),
+      el('span', { class: 'rowPack' + (t.p ? ' has' : ''), text: t.p || '—' }),
+      el('span', { class: 'rowWords', text: (t.a || []).slice(0, 3).join(' · ') || '—' }),
+      el('span', { class: 'rowSpins' + (plays ? ' has' : ''), text: plays ? String(plays) : '·' }),
+      el('span', { class: 'rowLen', text: dur ? fmtTime(dur) : '—' }),
+      el('button', {
+        class: 'rowStar' + (isFav(t.id) ? ' isOn' : ''),
+        type: 'button',
+        'aria-label': isFav(t.id) ? 'unstar' : 'star',
+        dataset: { star: t.id },
+        text: isFav(t.id) ? '★' : '☆',
+      }),
+    ]);
+    frag.appendChild(row);
+  });
+
+  state.rows.textContent = '';
+  state.rows.appendChild(frag);
+  if (state.empty) state.empty.hidden = list.length > 0;
+  if (state.count) state.count.textContent = `${list.length} / ${state.tracks.length}`;
+}
+
+function onRowClick(ev) {
+  const star = ev.target.closest('[data-star]');
+  if (star) {
+    ev.stopPropagation();
+    const id = star.dataset.star;
+    const on = toggleFav(id);
+    star.textContent = on ? '★' : '☆';
+    star.classList.toggle('isOn', on);
+    star.setAttribute('aria-label', on ? 'unstar' : 'star');
+    emit('fav', id);
+    emit('favoritesChanged');
+    return;
+  }
+  const row = ev.target.closest('.row');
+  if (!row) return;
+  const id = row.dataset.id;
+  const track = state.tracks.find((t) => t.id === id);
+  if (!track) return;
+  load(id, { play: true });
+}
+
+export function markRowCurrent() {
+  const current = nowPlaying();
+  if (!state.rows) return;
+  for (const row of $$('#rows .row.isOn')) row.classList.remove('isOn');
+  if (!current) return;
+  const row = state.rows.querySelector(`.row[data-id="${current.id}"]`);
+  if (row) {
+    row.classList.add('isOn');
+    const plays = DB.plays[current.id] || 0;
+    const cell = row.querySelector('.rowSpins');
+    if (cell) { cell.textContent = plays ? String(plays) : '·'; cell.classList.toggle('has', plays > 0); }
+  }
+}
+
+export function refreshFavorites() {
+  if (!state.rows) return;
+  for (const star of $$('#rows [data-star]')) {
+    const on = isFav(star.dataset.star);
+    star.textContent = on ? '★' : '☆';
+    star.classList.toggle('isOn', on);
+    star.setAttribute('aria-label', on ? 'unstar' : 'star');
+  }
+  if (state.filter === 'starred') renderShelf();
+}
+
+export function refreshLetters() {
+  // shelf labels depend on play counts + durations, cheap enough to redo
+  renderShelf();
+  save();
+}

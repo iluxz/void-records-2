@@ -1,0 +1,13 @@
+{
+  "name": "void-records-2",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "a record player for a very deep shelf. plain es modules, no build step.",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "migrate": "node tools/migrate.mjs",
+    "check": "node tools/check.mjs",
+    "upload": "node tools/upload-r2.mjs"
+  }
+}

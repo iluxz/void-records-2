@@ -1,0 +1,14 @@
+{
+  "name": "void records 2",
+  "short_name": "void records",
+  "description": "a record player for a very deep shelf.",
+  "start_url": "./vr2.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07060d",
+  "theme_color": "#07060d",
+  "orientation": "any",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

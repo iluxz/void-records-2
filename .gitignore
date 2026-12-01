@@ -1,0 +1,4 @@
+node_modules/
+.wrangler/
+tools/.lyrics-cache.json
+.DS_Store

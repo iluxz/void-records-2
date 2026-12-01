@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>void records 2</title>
+<meta name="description" content="a record player for a very deep shelf. 503 tracks, one deck.">
+<meta name="theme-color" content="#07060d">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+
+<div id="ambient" aria-hidden="true"></div>
+<canvas id="waves" aria-hidden="true"></canvas>
+<video id="bgVideo" class="bgVideo" muted playsinline loop preload="none" aria-hidden="true"></video>
+
+<div id="shell">
+
+  <header id="top">
+    <div class="brand">
+      <span class="brandDisc" aria-hidden="true"></span>
+      <span class="brandName">void records</span>
+      <span class="brandVer">2</span>
+    </div>
+
+    <div class="topMid">
+      <label class="searchWrap" for="search">
+        <span class="searchIcon" aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="search the shelf" autocomplete="off" spellcheck="false" aria-label="search the shelf">
+        <kbd>/</kbd>
+      </label>
+    </div>
+
+    <div class="topRight">
+      <span class="chip" id="chipMedia" title="where the audio is served from">audio: local</span>
+      <button class="iconBtn" id="btnLite" title="performance mode">lite: auto</button>
+      <button class="iconBtn" id="btnTour" title="replay the tour">tour</button>
+    </div>
+  </header>
+
+  <div id="body">
+
+    <nav id="rail" aria-label="sections">
+      <div class="railTop">
+        <button class="navItem isOn" data-view="deck">
+          <span class="navNum">01</span><span class="navName">deck</span>
+        </button>
+        <button class="navItem" data-view="shelf">
+          <span class="navNum">02</span><span class="navName">shelf</span>
+          <span class="navCount" id="navShelfCount">503</span>
+        </button>
+      </div>
+
+      <div class="railHr"></div>
+
+      <div class="railTop">
+        <button class="navItem sub" data-panel="lyrics"><span class="navName">lyrics</span><span class="navHint" id="lyrHint">–</span></button>
+        <button class="navItem sub" data-panel="stats"><span class="navName">stats</span><span class="navHint" id="statsHint">0</span></button>
+        <button class="navItem sub" data-panel="awards"><span class="navName">awards</span><span class="navHint" id="achHint">0/27</span></button>
+        <button class="navItem sub" data-panel="log"><span class="navName">log</span><span class="navHint" id="logHint">16</span></button>
+        <button class="navItem sub" data-panel="credits"><span class="navName">credits</span><span class="navHint"></span></button>
+      </div>
+
+      <div class="railFoot">
+        <div class="miniKicker">on the deck</div>
+        <div id="miniNow" class="miniNow">nothing yet</div>
+        <div id="miniSub" class="miniSub">drop a needle</div>
+      </div>
+    </nav>
+
+    <main id="views">
+
+      <!-- ------------------------------------------------------------ 01 / DECK -->
+      <section id="viewDeck" class="view isOn" aria-label="deck">
+
+        <div class="deckGrid">
+
+          <div class="turntable">
+            <div class="plinth">
+              <div class="plinthGlow" aria-hidden="true"></div>
+
+              <div class="platter">
+                <div id="vinyl" class="vinyl">
+                  <div class="grooves" aria-hidden="true"></div>
+                  <div class="shine" aria-hidden="true"></div>
+                  <div class="label">
+                    <div class="labelKicker">void records</div>
+                    <div id="labelTitle" class="labelTitle">no record</div>
+                    <div id="labelSub" class="labelSub">02 / shelf</div>
+                  </div>
+                  <div class="spindle" aria-hidden="true"></div>
+                </div>
+
+                <div id="tonearm" class="tonearm" aria-hidden="true">
+                  <span class="armPivot"></span>
+                  <span class="armRod"></span>
+                  <span class="armHead"></span>
+                </div>
+              </div>
+
+              <div class="plinthFoot">
+                <div class="plinthLed"><i id="ledPlay"></i><span id="plinthState">standby</span></div>
+                <div class="plinthTicks">
+                  <button class="tick" data-speed="0.5">½</button>
+                  <button class="tick isOn" data-speed="1">1×</button>
+                  <button class="tick" data-speed="1.5">1½</button>
+                  <button class="tick" data-speed="2">2×</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="videoWrap" class="videoWrap" hidden>
+              <video id="stageVideo" muted playsinline loop preload="none"></video>
+              <button id="btnVideoHide" class="videoHide">hide picture</button>
+            </div>
+
+            <div class="deckUnder">
+              <span id="srcLine">audio only — no video decode unless you ask</span>
+            </div>
+          </div>
+
+          <div class="deckSide">
+
+            <div class="npCard">
+              <div class="npTop">
+                <span class="npKicker">now playing</span>
+                <span class="npPack" id="npPack">shelf</span>
+              </div>
+              <h1 id="npTitle" class="npTitle">nothing loaded</h1>
+              <div id="npAlias" class="npAlias">pick a record from the shelf</div>
+
+              <div class="seekRow">
+                <span id="tCur" class="tnum">0:00</span>
+                <input id="seek" class="range seek" type="range" min="0" max="1000" value="0" step="1" aria-label="seek">
+                <span id="tDur" class="tnum">0:00</span>
+              </div>
+
+              <div class="transport">
+                <button id="btnPrev" class="tBtn" title="previous" aria-label="previous">⏮</button>
+                <button id="btnPlay" class="tBtn play" title="play / pause" aria-label="play or pause">▶</button>
+                <button id="btnNext" class="tBtn" title="next" aria-label="next">⏭</button>
+                <span class="tSep"></span>
+                <button id="btnShuffle" class="tBtn sm" title="shuffle" aria-label="shuffle">⇄</button>
+                <button id="btnLoop" class="tBtn sm" title="loop one" aria-label="loop one">↻</button>
+                <button id="btnFav" class="tBtn sm star" title="star this record" aria-label="star">☆</button>
+                <span class="tSep"></span>
+                <label class="volWrap" title="volume">
+                  <span>vol</span>
+                  <input id="vol" class="range vol" type="range" min="0" max="100" value="80" aria-label="volume">
+                </label>
+              </div>
+            </div>
+
+            <div class="barsCard">
+              <canvas id="bars" aria-hidden="true"></canvas>
+              <div class="barsMeta">
+                <span id="barsMode">spectrum / off</span>
+                <span id="fpsRead">—</span>
+              </div>
+            </div>
+
+            <div class="knobs">
+              <div class="knob">
+                <label for="kTonearmBass">bass</label>
+                <input id="kTonearmBass" class="range" type="range" min="-12" max="24" step="1" value="0" data-knob="bass">
+                <span id="vBass" class="kval">0 db</span>
+              </div>
+              <div class="knob">
+                <label for="kTreble">treble</label>
+                <input id="kTreble" class="range" type="range" min="-12" max="18" step="1" value="0" data-knob="treble">
+                <span id="vTreble" class="kval">0 db</span>
+              </div>
+              <div class="knob">
+                <label for="kTone">tone</label>
+                <input id="kTone" class="range" type="range" min="0" max="100" step="1" value="100" data-knob="tone">
+                <span id="vTone" class="kval">open</span>
+              </div>
+              <div class="knob">
+                <label for="kVerb">reverb</label>
+                <input id="kVerb" class="range" type="range" min="0" max="100" step="1" value="18" data-knob="verb">
+                <span id="vVerb" class="kval">18</span>
+              </div>
+              <div class="knob">
+                <label for="kFry">fry</label>
+                <input id="kFry" class="range" type="range" min="0" max="100" step="1" value="0" data-knob="fry">
+                <span id="vFry" class="kval">clean</span>
+              </div>
+              <div class="knob">
+                <label for="kPitch">pitch</label>
+                <input id="kPitch" class="range" type="range" min="-12" max="12" step="1" value="0" data-knob="pitch">
+                <span id="vPitch" class="kval">0 st</span>
+              </div>
+              <div class="knob toggles">
+                <label>texture</label>
+                <div class="toggleRow">
+                  <button class="tog" id="togCrackle">crackle</button>
+                  <button class="tog" id="togVideo">video</button>
+                  <button class="tog" id="togVideoBg">bg</button>
+                  <button class="tog" id="togSleep">sleep</button>
+                </div>
+                <span id="vSleep" class="kval">off</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- ----------------------------------------------------------- 02 / SHELF -->
+      <section id="viewShelf" class="view" aria-label="shelf">
+        <div class="shelfBar">
+          <div class="filters" id="filters" role="group" aria-label="filters"></div>
+          <div class="shelfTools">
+            <label class="sortWrap">
+              <span>sort</span>
+              <select id="sort" aria-label="sort the shelf">
+                <option value="shelf">shelf order</option>
+                <option value="az">a → z</option>
+                <option value="za">z → a</option>
+                <option value="spins">most spun</option>
+                <option value="recent">recently played</option>
+                <option value="pack">by pack</option>
+              </select>
+            </label>
+            <span class="shelfCount" id="shelfCount"></span>
+          </div>
+        </div>
+
+        <div class="shelfHead" aria-hidden="true">
+          <span>#</span><span>record</span><span>pack</span><span>words</span><span>spins</span><span>len</span><span></span>
+        </div>
+
+        <div id="rows" class="rows"></div>
+        <div id="shelfEmpty" class="shelfEmpty" hidden>nothing matches. loosen the filter.</div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer id="foot">
+    <button id="footFortune" class="footFortune" title="click for a fortune">void records 2 — powered by the void engine</button>
+    <div class="footBtns">
+      <button id="btnCursed" class="footBtn danger">cursed</button>
+      <button id="btnConfetti" class="footBtn">confetti</button>
+      <button id="btnRandom" class="footBtn">random</button>
+      <button id="btnDl" class="footBtn">download</button>
+    </div>
+    <div class="footRight">
+      <span id="statusLine">booting</span>
+    </div>
+  </footer>
+</div>
+
+<!-- ================================================================== panel -->
+<div id="overlay" class="overlay" hidden>
+  <div id="panel" class="panel" role="dialog" aria-modal="true" aria-label="record window">
+    <div class="panelBar">
+      <div class="panelTabs" role="tablist">
+        <button class="tab isOn" data-tab="lyrics" role="tab">lyrics</button>
+        <button class="tab" data-tab="info" role="tab">info</button>
+        <button class="tab" data-tab="stats" role="tab">stats</button>
+        <button class="tab" data-tab="awards" role="tab">awards</button>
+        <button class="tab" data-tab="log" role="tab">log</button>
+        <button class="tab" data-tab="credits" role="tab">credits</button>
+      </div>
+      <button id="panelClose" class="panelClose" title="close" aria-label="close">✕</button>
+    </div>
+    <div class="panelBody">
+
+      <div class="pane isOn" data-pane="lyrics">
+        <div class="lyrHead">
+          <span id="lyrTrack">nothing on the deck</span>
+          <span id="lyrState" class="lyrState">no words</span>
+        </div>
+        <div id="lyricsBody" class="lyricsBody">
+          <p class="empty">put a record on and the words show up here if the shelf has them.</p>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="info">
+        <div id="infoBody" class="infoBody"></div>
+      </div>
+
+      <div class="pane" data-pane="stats">
+        <div id="statsBody" class="statsBody"></div>
+      </div>
+
+      <div class="pane" data-pane="awards">
+        <div class="awardsHead">
+          <span id="achProgress">0 / 27</span>
+          <div class="achFilters" id="achFilters">
+            <button class="chip isOn" data-af="all">all</button>
+            <button class="chip" data-af="deck">deck</button>
+            <button class="chip" data-af="knobs">knobs</button>
+            <button class="chip" data-af="window">window</button>
+            <button class="chip" data-af="shelf">shelf</button>
+          </div>
+        </div>
+        <div id="awardsBody" class="awardsBody"></div>
+      </div>
+
+      <div class="pane" data-pane="log">
+        <div id="logBody" class="logBody"></div>
+      </div>
+
+      <div class="pane" data-pane="credits">
+        <div id="creditsBody" class="creditsBody"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================== fx -->
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="confettiHost" class="confettiHost" hidden><canvas id="confetti"></canvas></div>
+<div id="cursedFx" class="cursedFx" aria-hidden="true"><span></span><span></span><span></span></div>
+<div id="skeletonRun" class="skeletonRun" hidden><img src="assets/skeleton-run.gif" alt=""></div>
+<div id="havexyPop" class="havexyPop" hidden><img src="assets/havexy.svg" alt=""><span>havexy</span></div>
+
+<!-- ================================================================== tour -->
+<div id="tour" class="tour" hidden>
+  <div class="tourSpot" id="tourSpot"></div>
+  <div class="tourCard" id="tourCard">
+    <div class="tourKicker" id="tourKicker">tour</div>
+    <div class="tourText" id="tourText"></div>
+    <div class="tourRow">
+      <span id="tourCount" class="tourCount">1 / 5</span>
+      <span class="tourBtns">
+        <button id="tourSkip" class="tog">skip</button>
+        <button id="tourNext" class="tog isOn">next</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/app.js?v=1"></script>
+<noscript><p style="padding:2rem;font-family:monospace;color:#e9e6f5">void records 2 needs javascript. the void is sorry.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "mediaBase": "https://iluxz.github.io/void-records",
+  "title": "void records",
+  "version": 2,
+  "note": "the shelf is streamed from the v1 github pages site. pages already sends access-control-allow-origin: * and accept-ranges: bytes, so the analyser works and seeking works without any bucket or worker. for local dev point this at ../void-records and run the server from D:\\Cube.",
+  "worker": ""
+}

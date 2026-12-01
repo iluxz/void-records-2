@@ -1,0 +1,11 @@
+name = "void-records-media"
+main = "media-worker.js"
+compatibility_date = "2026-01-01"
+
+# the bucket stays private; only this worker can read it.
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "void-records-media"
+
+# serve on the free workers.dev subdomain. no custom domain needed.
+workers_dev = true
