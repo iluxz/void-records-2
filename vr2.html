@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#07060d">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
@@ -34,6 +34,7 @@
     </div>
 
     <div class="topRight">
+      <button class="chip" id="chipVoid" title="the void engine — click or press v to toggle">void engine · idle</button>
       <span class="chip" id="chipMedia" title="where the audio is served from">audio: local</span>
       <button class="iconBtn" id="btnLite" title="performance mode">lite: auto</button>
       <button class="iconBtn" id="btnTour" title="replay the tour">tour</button>
@@ -211,6 +212,7 @@
       <!-- ----------------------------------------------------------- 02 / SHELF -->
       <section id="viewShelf" class="view" aria-label="shelf">
         <div class="shelfBar">
+          <input id="shelfSearch" class="shelfSearch" type="search" placeholder="search…" autocomplete="off" spellcheck="false" aria-label="search the shelf">
           <div class="filters" id="filters" role="group" aria-label="filters"></div>
           <div class="shelfTools">
             <label class="sortWrap">
@@ -246,12 +248,24 @@
       <button id="btnConfetti" class="footBtn">confetti</button>
       <button id="btnRandom" class="footBtn">random</button>
       <button id="btnDl" class="footBtn">download</button>
+      <button id="btnPanic" class="footBtn" title="shrink to a corner · ctrl+shift+h">hide</button>
     </div>
     <div class="footRight">
       <span id="statusLine">booting</span>
     </div>
   </footer>
 </div>
+
+<!-- panic mini-player: shrinks here to hide from prying eyes -->
+<div id="panicPlayer" class="panicPlayer" hidden aria-label="mini player">
+  <button id="panicPlay" class="panicBtn" title="play / pause">▶</button>
+  <span id="panicName" class="panicName">nothing playing</span>
+  <button id="panicRestore" class="panicBtn" title="restore · ctrl+shift+h">⤢</button>
+</div>
+
+<!-- ============================================================ void engine -->
+<!-- the accent punch: one quick full-screen smack per dramatic drum hit -->
+<div id="vePulse" class="vePulse" aria-hidden="true"></div>
 
 <!-- ================================================================== panel -->
 <div id="overlay" class="overlay" hidden>

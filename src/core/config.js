@@ -20,12 +20,14 @@ async function json(url, fallback) {
 
 export async function loadAll() {
   if (cache) return cache;
-  const [config, shelf, updates, lyricIndex] = await Promise.all([
+  const [config, shelf, updates, lyricIndex, lyricIds] = await Promise.all([
     json('data/config.json', DEFAULT_CONFIG),
     json('data/tracks.json'),
     json('data/updates.json', { entries: [] }),
     // optional. without it the lyrics filters stay empty and lookups still work.
     json('data/lyrics-index.json', {}),
+    // curated exact lrclib ids from vr1 — fetch the right lyrics instead of guessing.
+    json('data/lyric-ids.json', {}),
   ]);
   const merged = { ...DEFAULT_CONFIG, ...config };
   merged.mediaBase = String(merged.mediaBase || '').replace(/\/+$/, '');
@@ -35,6 +37,7 @@ export async function loadAll() {
     generated: shelf.generated,
     updates: updates.entries || [],
     lyricIndex: lyricIndex && typeof lyricIndex === 'object' ? lyricIndex : {},
+    lyricIds: lyricIds && typeof lyricIds === 'object' ? lyricIds : {},
   };
   return cache;
 }
@@ -42,6 +45,12 @@ export async function loadAll() {
 // which lrclib shapes exist for a file: { p: plain, s: synced, w: word synced }
 export function lyricsFlags(file) {
   return cache?.lyricIndex?.[file] || null;
+}
+
+// the exact lrclib id for a file (from vr1's curated list), or null
+export function lyricId(file) {
+  const v = cache?.lyricIds?.[file];
+  return typeof v === 'number' ? v : null;
 }
 
 export function mediaUrl(config, track) {

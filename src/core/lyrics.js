@@ -11,7 +11,7 @@ import { $, el, safeParse } from '../core/util.js';
 import { emit } from '../core/bus.js';
 import { nowPlaying, seek, player } from '../audio/player.js';
 import { DB, save } from '../core/state.js';
-import { lyricsFlags } from '../core/config.js';
+import { lyricsFlags, lyricId } from '../core/config.js';
 
 const CACHE_KEY = 'vr2.lyr';
 const MAX_CACHE = 60;
@@ -20,6 +20,10 @@ const PRESETS = {
   'friday.mp3': {
     head: 'Windows96 — Landscaping',
     plain: '[instrumental]\n\nfrom the album "Reflections" (2017), track 12.\npure vaporwave — no vocals, nothing to sing along to.\n\n(lrclib thinks you meant "Landscaping" by Shordie.\nlrclib is wrong.)',
+  },
+  'the_furnace.mp3': {
+    head: 'the furnace',
+    plain: '[instrumental]\n\nno vocals on this one — just fire and metal.\npure instrumental, nothing to sing along to.\n\n(lrclib thinks you meant "FURNACE" by Delaire the Liar.\nlrclib is wrong.)',
   },
 };
 
@@ -138,8 +142,39 @@ function score(hit) {
   return s;
 }
 
+// turn one lrclib hit into our lyric result (word > synced > plain)
+function fromHit(best, fallbackArtist, fallbackTitle) {
+  if (!best) return null;
+  const head = `${best.artistName || fallbackArtist || 'unknown'} — ${best.trackName || fallbackTitle || ''}`;
+  const wordLines = parseWordLines(best.lyricsfile);
+  if (wordLines.length) return { kind: 'word', lines: wordLines, plain: '', note: `word-synced via lrclib · ${head}` };
+  const synced = parseLrc(best.syncedLyrics || '');
+  if (synced.length) return { kind: 'synced', lines: synced, plain: '', note: `synced via lrclib · ${head}` };
+  if (best.plainLyrics) return { kind: 'plain', lines: [], plain: best.plainLyrics, note: `words via lrclib · ${head}` };
+  return null;
+}
+
+async function fetchById(id) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const res = await fetch(`https://lrclib.net/api/get/${id}`, { signal: ctrl.signal, headers: { accept: 'application/json' } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
 async function lookup(track) {
   const { artist, title } = splitName(track.n);
+
+  // 1. the exact curated id from vr1 — the right lyrics, zero guessing.
+  const id = lyricId(track.f);
+  if (id) {
+    const got = fromHit(await fetchById(id), artist, title);
+    if (got) return got;
+  }
+
+  // 2. no id (or it failed) — fall back to fuzzy search.
   const tries = [];
   if (artist && title) tries.push(`https://lrclib.net/api/search?track_name=${encodeURIComponent(title)}&artist_name=${encodeURIComponent(artist)}`);
   tries.push(`https://lrclib.net/api/search?q=${encodeURIComponent(tidy(track.n))}`);
@@ -156,21 +191,8 @@ async function lookup(track) {
 
       const ranked = list.slice().sort((a, b) => score(b) - score(a));
       for (const best of ranked) {
-        const artistName = best.artistName || artist || 'unknown';
-        const trackName = best.trackName || title;
-        const head = `${artistName} — ${trackName}`;
-
-        const wordLines = parseWordLines(best.lyricsfile);
-        if (wordLines.length) {
-          return { kind: 'word', lines: wordLines, plain: '', note: `word-synced via lrclib · ${head}` };
-        }
-        const synced = parseLrc(best.syncedLyrics || '');
-        if (synced.length) {
-          return { kind: 'synced', lines: synced, plain: '', note: `synced via lrclib · ${head}` };
-        }
-        if (best.plainLyrics) {
-          return { kind: 'plain', lines: [], plain: best.plainLyrics, note: `words via lrclib · ${head}` };
-        }
+        const got = fromHit(best, artist, title);
+        if (got) return got;
       }
     } catch { /* next candidate */ } finally {
       clearTimeout(timer);

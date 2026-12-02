@@ -35,11 +35,23 @@ export function initShelf({ tracks }) {
   renderFilters();
   renderShelf();
 
-  const search = $('#search');
-  if (search) {
-    const run = debounce(() => { state.q = search.value.trim().toLowerCase(); renderShelf(); }, 120);
-    search.addEventListener('input', run);
-  }
+  // both the top search and the shelf search drive the same query
+  const runSearch = (val) => {
+    state.q = val.trim().toLowerCase();
+    renderShelf();
+    // keep the two boxes in sync
+    const a = $('#search'), b = $('#shelfSearch');
+    if (a && a.value !== val) a.value = val;
+    if (b && b.value !== val) b.value = val;
+  };
+  const wire = (sel) => {
+    const el = $(sel);
+    if (!el) return;
+    const run = debounce(() => runSearch(el.value), 120);
+    el.addEventListener('input', run);
+  };
+  wire('#search');
+  wire('#shelfSearch');
 
   const sort = $('#sort');
   if (sort) {

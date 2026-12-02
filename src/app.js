@@ -4,6 +4,7 @@ import { DB, addSeconds, allTracks, initState, save, toggleFav } from './core/st
 import { loop } from './core/loop.js';
 import { emit, on } from './core/bus.js';
 import { initPlayer, load, next, nowPlaying, player, prev, seek, setShuffle, toggle } from './audio/player.js';
+import { voidEngine } from './audio/void-engine.js';
 import { unlock, scan, gotCount, TOTAL_AWARDS } from './core/achievements.js';
 import { initDeck, renderTrack } from './ui/deck.js';
 import { initShelf, refreshFavorites, renderShelf, markRowCurrent } from './ui/shelf.js';
@@ -35,6 +36,10 @@ async function boot() {
   initPlayer({ config, tracks, onEvent: () => {} });
 
   initFx();
+  // the void engine reads the shared analyser and ticks on the shared loop.
+  // it goes in before the visuals so they can reuse its pass instead of
+  // sampling the analyser a second time.
+  voidEngine.init();
   initVisuals();
   bindPausedProbe(() => !player.audio || player.audio.paused);
 
@@ -85,6 +90,22 @@ function updateAwardHint() {
 }
 
 /* -------------------------------------------------------------------- wiring */
+function togglePanic() {
+  const on = document.body.classList.toggle('stealth');
+  const pp = $('#panicPlayer');
+  if (pp) pp.hidden = !on;
+  if (on) {
+    if (isPanelOpen()) closePanel();
+    syncPanicName();
+    $('#panicPlay')?.focus();
+  }
+}
+function syncPanicName() {
+  const t = nowPlaying();
+  const el = $('#panicName');
+  if (el) el.textContent = t ? t.n : 'nothing playing';
+}
+
 function wire() {
   // rail
   for (const item of $$('.navItem[data-view]')) {
@@ -116,6 +137,13 @@ function wire() {
   $('#btnRandom')?.addEventListener('click', playRandom);
   $('#btnDl')?.addEventListener('click', downloadCurrent);
 
+  // panic / stealth: shrink to a corner to hide from a teacher
+  $('#btnPanic')?.addEventListener('click', togglePanic);
+  $('#panicPlay')?.addEventListener('click', () => toggle());
+  $('#panicRestore')?.addEventListener('click', togglePanic);
+  $('#panicPlay')?.addEventListener('dblclick', togglePanic);
+  on('trackChanged', syncPanicName);
+
   // space, "/" , arrows, escape
   addEventListener('keydown', (ev) => {
     const tag = (ev.target?.tagName || '').toLowerCase();
@@ -126,6 +154,8 @@ function wire() {
       if (typing) ev.target.blur();
       return;
     }
+    // panic hide works even mid-typing — teacher walks by, you mash it
+    if (ev.ctrlKey && ev.shiftKey && ev.key.toLowerCase() === 'h') { ev.preventDefault(); togglePanic(); return; }
     if (typing) return;
     if (ev.key === '/') { ev.preventDefault(); $('#search')?.focus(); return; }
     if (ev.key === ' ') { ev.preventDefault(); toggle(); return; }

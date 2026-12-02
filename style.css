@@ -26,6 +26,24 @@
   --rail: 226px;
   --head: 58px;
   --foot: 46px;
+
+  /* void engine bindings — written live by src/audio/void-engine.js.
+     defaults here so every rule below computes even before the engine boots. */
+  --ve-rgb: 167, 139, 250;
+  --ve-bass: 0;
+  --ve-mid: 0;
+  --ve-high: 0;
+  --ve-energy: 0;
+  --ve-flux: 0;
+  --ve-beat: 0;
+  --ve-pulse: 0;
+  --ve-aura: 0;
+  --ve-scan: 0;
+  --ve-hue: 0;
+  --ve-spin: 0;
+  --ve-over: 0;
+  --ve-rainbow: 0;
+  --ve-rainbow-hue: 0deg;
 }
 
 * { box-sizing: border-box; }
@@ -841,6 +859,19 @@ body.isPlaying .plinthLed i { background: var(--teal); box-shadow: 0 0 10px rgba
 }
 #sort option { background: #110e1d; }
 .shelfCount { font-family: var(--mono); font-size: 10px; color: var(--dim2); }
+.shelfSearch {
+  width: 100%;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink);
+}
+.shelfSearch::placeholder { color: var(--dim2); }
+.shelfSearch:focus { outline: none; border-color: var(--acc); }
+.shelfSearch::-webkit-search-cancel-button { filter: invert(.6); }
 
 .shelfHead, .row {
   display: grid;
@@ -1000,6 +1031,45 @@ body.isPlaying .plinthLed i { background: var(--teal); box-shadow: 0 0 10px rgba
 .footBtn.danger:hover { color: var(--danger); border-color: rgba(255, 93, 115, .5); background: rgba(255, 93, 115, .08); }
 .footBtn.danger.isOn { color: var(--danger); border-color: rgba(255, 93, 115, .55); background: rgba(255, 93, 115, .12); }
 .footRight { justify-self: end; font-family: var(--mono); font-size: 9.5px; color: var(--dim2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* the footer edge glows with the music, and smacks with a drum accent */
+#foot {
+  box-shadow: 0 -14px 42px -24px rgba(var(--ve-rgb), calc(.12 + var(--ve-beat, 0) * .25 + var(--ve-pulse, 0) * .5));
+}
+
+/* ================================================================ void engine */
+#chipVoid { transition: color .15s, border-color .15s, background .15s, box-shadow .25s; }
+#chipVoid.isOn {
+  color: var(--acc);
+  border-color: rgba(167, 139, 250, .45);
+  background: rgba(167, 139, 250, .1);
+  box-shadow: 0 0 calc(6px + var(--ve-pulse, 0) * 26px) rgba(var(--ve-rgb), calc(.18 + var(--ve-beat, 0) * .3));
+}
+
+/* the accent punch — fires once per dramatic drum hit, dies over ~200ms.
+   --ve-pulse is 0..1 straight from the engine: opacity + a small scale shove. */
+.vePulse {
+  position: fixed;
+  inset: 0;
+  z-index: 88;
+  pointer-events: none;
+  opacity: var(--ve-pulse, 0);
+  background:
+    radial-gradient(130% 100% at 50% 50%, transparent 28%, rgba(var(--ve-rgb), .55) 100%),
+    rgba(255, 255, 255, .12);
+  mix-blend-mode: screen;
+  transform: scale(calc(1 + var(--ve-pulse, 0) * .035));
+  will-change: opacity, transform;
+}
+
+/* the deck itself takes the hit */
+.plinth { transform: scale(calc(1 + var(--ve-pulse, 0) * .02)); }
+
+/* no strobing for reduced-motion users — the engine also keeps --ve-pulse at 0 */
+@media (prefers-reduced-motion: reduce) {
+  .vePulse { display: none; }
+  .plinth { transform: none; }
+}
 
 /* ================================================================== overlay */
 .overlay {
@@ -1321,6 +1391,54 @@ body.lite.cursed #shell { animation: none; }
 .tourRow { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
 .tourCount { font-family: var(--mono); font-size: 9.5px; color: var(--dim2); }
 .tourBtns { display: flex; gap: 6px; }
+
+/* ====================================================== panic / stealth mode */
+/* hit ctrl+shift+h (or the hide button) and the whole player shrinks to a tiny
+   corner widget — for hiding from teachers. everything flashy goes dark. */
+.panicPlayer {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  width: 236px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(14, 12, 22, .92);
+  box-shadow: 0 12px 32px -12px #000;
+}
+body.stealth .panicPlayer { display: flex; }
+body.stealth #shell,
+body.stealth #waves,
+body.stealth #ambient,
+body.stealth #bgVideo { display: none !important; }
+body.stealth { background: #0b0a12; overflow: auto; }
+.panicBtn {
+  flex: 0 0 auto;
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .03);
+  color: var(--dim);
+  cursor: pointer;
+  font-size: 12px;
+  transition: all .14s;
+}
+.panicBtn:hover { color: var(--ink); background: rgba(255, 255, 255, .07); }
+.panicName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 /* ================================================================ responsive */
 @media (max-width: 1180px) {
