@@ -151,6 +151,15 @@
     "theater and mini player view modes: quick deck buttons for a big-screen listen or a compact controller; choice persists in settings.",
     "offline pinning: pin/unpin shelf tracks from the info pane or right-click menu. pinned audio is cached in a dedicated service worker audio cache for offline playback; shelf stats/achievements rules stay unchanged."
    ]
+  },
+  {
+   "date": "2026-12-03",
+   "type": "tracks",
+   "title": "music pack 13 lands",
+   "notes": [
+    "20 new video records on the shelf — the whole pack 13 drop, the Sinister Mind parody set and the loose ones.",
+    "tagged and searchable in the shelf like everything else."
+   ]
   }
  ]
 }

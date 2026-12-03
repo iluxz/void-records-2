@@ -8,6 +8,7 @@ import {
 } from '../audio/player.js';
 import { emit } from '../core/bus.js';
 import { toast } from './fx.js';
+import { songWorld } from '../game/songworld.js';
 
 const dom = {};
 const state = { scrub: false, sleepUntil: 0, sleepTick: 0, sleepFallback: 0 };
@@ -52,6 +53,13 @@ export function initDeck() {
     emit('fav', t.id);
     emit('favoritesChanged');
     renderTrack(t);
+  });
+
+  // ------------------------------------------------------- song world (game)
+  $('#btnSongWorld')?.addEventListener('click', () => {
+    const t = nowPlaying();
+    if (!t) { toast({ title: 'no record', body: 'drop a needle first, then run through it.', label: 'song world' }); return; }
+    songWorld.open(t);
   });
 
   // ------------------------------------------------------------------ seek

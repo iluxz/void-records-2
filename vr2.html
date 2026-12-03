@@ -146,6 +146,7 @@
                 <button id="btnShuffle" class="tBtn sm" title="shuffle" aria-label="shuffle">⇄</button>
                 <button id="btnLoop" class="tBtn sm" title="loop one" aria-label="loop one">↻</button>
                 <button id="btnFav" class="tBtn sm star" title="star this record" aria-label="star">☆</button>
+                <button id="btnSongWorld" class="tBtn sm world" title="run through this song as a world" aria-label="song world">world</button>
                 <span class="tSep"></span>
                 <label class="volWrap" title="volume">
                   <span>vol</span>
@@ -266,6 +267,25 @@
 <!-- ============================================================ void engine -->
 <!-- the accent punch: one quick full-screen smack per dramatic drum hit -->
 <div id="vePulse" class="vePulse" aria-hidden="true"></div>
+
+<!-- ============================================================== song world -->
+<!-- a 2d platformer generated from the playing song. fixed full-screen overlay. -->
+<div id="viewWorld" class="worldView" hidden aria-label="song world">
+  <canvas id="worldCanvas" class="worldCanvas"></canvas>
+  <div class="worldHud">
+    <button id="btnWorldBack" class="worldBack">← back to the deck</button>
+    <div class="worldMeta">
+      <span class="worldKicker">song world</span>
+      <span id="worldTrack" class="worldTrack">—</span>
+      <span id="worldTime" class="worldTime">0:00 / 0:00</span>
+    </div>
+    <div class="worldHint">a / d or ← → run · space jump · space again = double · shift dash · esc back</div>
+  </div>
+  <div id="worldLoad" class="worldLoad">
+    <div class="worldLoadBar"><i id="worldLoadFill"></i></div>
+    <div id="worldLoadText" class="worldLoadText">reading the song…</div>
+  </div>
+</div>
 
 <!-- ================================================================== panel -->
 <div id="overlay" class="overlay" hidden>

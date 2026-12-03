@@ -13,6 +13,7 @@ import { initVisuals, bindPausedProbe, setVisualsLite } from './ui/visuals.js';
 import { initFx, burstConfetti, initFortune, isCursed, maybeSkeleton, popHavexy, setCursed, setFxLite, toast } from './ui/fx.js';
 import { initTour, start as startTour, tourActive } from './ui/tour.js';
 import { initLyrics, renderLyrics, updateLyrics } from './core/lyrics.js';
+import { songWorld } from './game/songworld.js';
 import { $, $$ } from './core/util.js';
 
 let config = null;
@@ -49,6 +50,7 @@ async function boot() {
   initLyrics();
   initTour({ done: () => {} });
   initFortune($('#footFortune'));
+  songWorld.init();
 
   applyLite(decideLite(), { quiet: true });
   setCursed(isCursed(), { announce: false });
@@ -146,6 +148,8 @@ function wire() {
 
   // space, "/" , arrows, escape
   addEventListener('keydown', (ev) => {
+    // the song world owns the keyboard while it is open (its own handler runs).
+    if (songWorld.isOpen()) return;
     const tag = (ev.target?.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
     if (ev.key === 'Escape') {

@@ -1548,3 +1548,61 @@ body.stealth { background: #0b0a12; overflow: auto; }
   94% { opacity: 1; }
   100% { transform: translateX(calc(100vw + 60px)); opacity: 0; }
 }
+
+/* =================================================================== song world */
+/* a full-screen 2d platformer generated from the playing song. */
+.tBtn.world {
+  width: auto; min-width: 30px; padding: 0 9px;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--teal); border-color: rgba(79, 227, 193, .3);
+}
+.tBtn.world:hover { background: rgba(79, 227, 193, .12); }
+
+.worldView {
+  position: fixed; inset: 0; z-index: 60;
+  background: #08060f;
+  display: block;
+}
+.worldView[hidden] { display: none; }
+.worldCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.worldHud {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px 18px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 5, 11, .72), rgba(6, 5, 11, 0));
+}
+.worldBack {
+  pointer-events: auto;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink); background: rgba(6, 5, 11, .6);
+  border: 1px solid var(--line2); border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+.worldBack:hover { background: rgba(167, 139, 250, .16); }
+.worldMeta { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.worldKicker { font-family: var(--mono); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--teal); }
+.worldTrack { font-family: var(--sans); font-size: 15px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worldTime { font-family: var(--mono); font-size: 10px; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.worldHint {
+  margin-left: auto;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--dim2); white-space: nowrap;
+}
+
+.worldLoad {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  background: rgba(8, 6, 15, .82);
+  backdrop-filter: blur(2px);
+}
+.worldLoad[hidden] { display: none; }
+.worldLoadBar { width: min(340px, 60vw); height: 4px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.worldLoadBar i { display: block; height: 100%; width: 5%; border-radius: 999px; background: linear-gradient(90deg, var(--acc), var(--teal)); transition: width .25s ease; }
+.worldLoadText { font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); }
+
+@media (max-width: 720px) {
+  .worldHint { display: none; }
+  .worldHud { gap: 10px; padding: 10px 12px; }
+  .worldTrack { font-size: 13px; }
+}

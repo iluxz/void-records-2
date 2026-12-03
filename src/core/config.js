@@ -31,6 +31,9 @@ export async function loadAll() {
   ]);
   const merged = { ...DEFAULT_CONFIG, ...config };
   merged.mediaBase = String(merged.mediaBase || '').replace(/\/+$/, '');
+  // local dev: on localhost the records live next to the app, so stream them from
+  // disk instead of round-tripping through githack (unpushed packs work offline).
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)) merged.mediaBase = '';
   cache = {
     config: merged,
     tracks: shelf.tracks || [],
