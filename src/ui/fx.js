@@ -149,6 +149,16 @@ export function popHavexy(ms = 3400) {
   emit('havexy');
 }
 
+/* ------------------------------------------------------------------------ gta */
+let gtaTimer = 0;
+export function popGta(ms = 3400) {
+  const pop = $('#gtaPop');
+  if (!pop) return;
+  pop.hidden = false;
+  clearTimeout(gtaTimer);
+  gtaTimer = setTimeout(() => { pop.hidden = true; }, ms);
+}
+
 /* ------------------------------------------------------------------- fortunes */
 const FORTUNES = [
   'void records 2 — powered by the void engine',

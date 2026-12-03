@@ -31,8 +31,10 @@ const SHELL = [
   './src/ui/visuals.js',
   './src/ui/fx.js',
   './src/ui/tour.js',
+  './src/ui/voidview.js',
   './assets/skeleton-run.gif',
   './assets/havexy.svg',
+  './assets/gta5.png',
 ];
 
 self.addEventListener('install', (ev) => {

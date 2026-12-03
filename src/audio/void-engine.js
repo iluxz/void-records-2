@@ -65,6 +65,7 @@ const PULSE_BASE_TAU = 2500; // the baseline follows the groove over ~2.5s
 /* ------------------------------------------------------------------- state */
 const state = {
   playing: false,
+  dead: false,               // set when the engine throws - the void view watches this
   rate: 1,
   // core readings
   bass: 0, mid: 0, high: 0,
@@ -127,11 +128,22 @@ let loudMean = 0, loudHold = 0, quietHold = 0, loudSince = 0, wasLoud = false;
 /* ----------------------------------------------------------------- events */
 const handlers = new Map();
 
+/** the engine blew up - flip state.dead and tell whoever is watching (the void view). */
+function engineFail(err) {
+  if (state.dead) return;
+  state.dead = true;
+  console.warn('[void-engine] engine failed:', err);
+  emitEvent('error', { message: String((err && err.message) || err) });
+}
+
 function emitEvent(ev, data) {
   const set = handlers.get(ev);
   if (!set) return;
   for (const fn of set) {
-    try { fn(data); } catch (err) { console.warn('[void-engine]', ev, err); }
+    try { fn(data); } catch (err) {
+      console.warn('[void-engine]', ev, err);
+      if (ev !== 'error') engineFail(err);
+    }
   }
 }
 
@@ -551,7 +563,10 @@ export const voidEngine = {
     }
     if (opts.keys !== false) document.addEventListener('keydown', onKey);
 
-    unsub = loop.add(tick);
+    unsub = loop.add((dt) => {
+      // a throw in here takes the engine down loudly instead of killing the shared loop
+      try { tick(dt); } catch (err) { engineFail(err); }
+    });
     reset();
     writeHud();
     return voidEngine;
@@ -598,6 +613,11 @@ export const voidEngine = {
     handlers.clear();
     hud = null;
     inited = false;
+  },
+
+  /** bring the engine back after a failure - the void view's rebuild button. */
+  revive() {
+    state.dead = false;
   },
 
   get enabled() { return enabled; },

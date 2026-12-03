@@ -62,6 +62,7 @@
         <button class="navItem sub" data-panel="awards"><span class="navName">awards</span><span class="navHint" id="achHint">0/27</span></button>
         <button class="navItem sub" data-panel="log"><span class="navName">log</span><span class="navHint" id="logHint">16</span></button>
         <button class="navItem sub" data-panel="credits"><span class="navName">credits</span><span class="navHint"></span></button>
+        <button class="navItem sub" id="btnVoidView" title="watch the void engine think"><span class="navName">void</span><span class="navHint"></span></button>
       </div>
 
       <div class="railFoot">
@@ -146,7 +147,7 @@
                 <button id="btnShuffle" class="tBtn sm" title="shuffle" aria-label="shuffle">⇄</button>
                 <button id="btnLoop" class="tBtn sm" title="loop one" aria-label="loop one">↻</button>
                 <button id="btnFav" class="tBtn sm star" title="star this record" aria-label="star">☆</button>
-                <button id="btnSongWorld" class="tBtn sm world" title="run through this song as a world" aria-label="song world">world</button>
+                <button id="btnSongWorld" class="tBtn sm world" title="sealed — crime scene" aria-label="song world" disabled>world</button>
                 <span class="tSep"></span>
                 <label class="volWrap" title="volume">
                   <span>vol</span>
@@ -353,6 +354,19 @@
 <div id="cursedFx" class="cursedFx" aria-hidden="true"><span></span><span></span><span></span></div>
 <div id="skeletonRun" class="skeletonRun" hidden><img src="assets/skeleton-run.gif" alt=""></div>
 <div id="havexyPop" class="havexyPop" hidden><img src="assets/havexy.svg" alt=""><span>havexy</span></div>
+<div id="gtaPop" class="havexyPop gtaPop" hidden><img src="assets/gta5.png" alt=""><span>gta v</span></div>
+
+<!-- ============================================================ void engine view -->
+<div id="viewVoid" class="worldView" hidden aria-label="void engine view">
+  <canvas id="voidStars" class="worldCanvas"></canvas>
+  <canvas id="voidCanvas" class="worldCanvas"></canvas>
+  <div class="voidHud">
+    <div class="voidTitle">the void engine <span id="voidStat">· idle</span></div>
+    <button id="btnVoidSever" class="voidMini" title="let go of the sphere">sever</button>
+    <button id="btnVoidRebuild" class="voidMini" title="pull it all back together">rebuild</button>
+    <button id="btnVoidBack" class="worldBack voidBack"> back to the deck</button>
+  </div>
+</div>
 
 <!-- ================================================================== tour -->
 <div id="tour" class="tour" hidden>

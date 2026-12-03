@@ -10,10 +10,11 @@ import { initDeck, renderTrack } from './ui/deck.js';
 import { initShelf, refreshFavorites, renderShelf, markRowCurrent } from './ui/shelf.js';
 import { initPanels, isPanelOpen, openPanel, closePanel, panelTab, setPanelTab } from './ui/panels.js';
 import { initVisuals, bindPausedProbe, setVisualsLite } from './ui/visuals.js';
-import { initFx, burstConfetti, initFortune, isCursed, maybeSkeleton, popHavexy, setCursed, setFxLite, toast } from './ui/fx.js';
+import { initFx, burstConfetti, initFortune, isCursed, maybeSkeleton, popGta, popHavexy, setCursed, setFxLite, toast } from './ui/fx.js';
 import { initTour, start as startTour, tourActive } from './ui/tour.js';
 import { initLyrics, renderLyrics, updateLyrics } from './core/lyrics.js';
 import { songWorld } from './game/songworld.js';
+import { voidView } from './ui/voidview.js';
 import { $, $$ } from './core/util.js';
 
 let config = null;
@@ -51,6 +52,7 @@ async function boot() {
   initTour({ done: () => {} });
   initFortune($('#footFortune'));
   songWorld.init();
+  voidView.init();
 
   applyLite(decideLite(), { quiet: true });
   setCursed(isCursed(), { announce: false });
@@ -150,6 +152,11 @@ function wire() {
   addEventListener('keydown', (ev) => {
     // the song world owns the keyboard while it is open (its own handler runs).
     if (songWorld.isOpen()) return;
+    // the void view too — escape backs out
+    if (voidView.isOpen()) {
+      if (ev.key === 'Escape') voidView.close();
+      return;
+    }
     const tag = (ev.target?.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
     if (ev.key === 'Escape') {
@@ -278,6 +285,10 @@ function wireBus() {
     if ((track.a || []).some((x) => x.toLowerCase().includes('havexy')) || (track.p || '') === 'havexy') {
       popHavexy();
       unlock('havexy_egg');
+    }
+    // los santos shows up when the gta track drops
+    if (track.id === 'gta5-theme' || (track.a || []).some((x) => /gta/i.test(String(x)))) {
+      popGta();
     }
     const status = $('#statusLine');
     if (status) status.textContent = `${track.p || 'shelf'} · ${track.vid ? 'video available' : 'audio'} · ${loop.fps() || 60} fps`;

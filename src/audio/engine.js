@@ -39,15 +39,20 @@ function makeImpulse(seconds = 2.2, decay = 2.6) {
 }
 
 function makeCrackle() {
-  const len = Math.floor(ctx.sampleRate * 3);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  // vr1's recipe, verbatim: quiet needle hiss + scattered sharp pops that fade
+  // out. the pops are additive bursts with decay tails, not noise swells.
+  const sr = ctx.sampleRate;
+  const len = Math.floor(sr * 3);
+  const buf = ctx.createBuffer(1, len, sr);
   const d = buf.getChannelData(0);
-  let pop = 0;
-  for (let i = 0; i < len; i++) {
-    const noise = Math.random() * 2 - 1;
-    if (Math.random() < 0.00035) pop = 0.6 + Math.random() * 0.4;
-    pop *= 0.9993;
-    d[i] = noise * 0.05 + pop * (Math.random() * 2 - 1);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.045;
+  let t = 0;
+  while (t < len) {
+    t += Math.floor(Math.random() * sr * 0.3) + 300;
+    if (t >= len) break;
+    const amp = 0.12 + Math.random() * 0.32;
+    const dur = Math.floor(Math.random() * 350) + 180;
+    for (let j = 0; j < dur && t + j < len; j++) d[t + j] += (Math.random() * 2 - 1) * amp * (1 - j / dur);
   }
   return buf;
 }
@@ -104,9 +109,18 @@ export const engine = {
       crackleSrc = ctx.createBufferSource();
       crackleSrc.buffer = makeCrackle();
       crackleSrc.loop = true;
+      // band it like vr1: 180hz highpass + 6800hz lowpass keeps it needle-like
+      const crHp = ctx.createBiquadFilter();
+      crHp.type = 'highpass';
+      crHp.frequency.value = 180;
+      const crLp = ctx.createBiquadFilter();
+      crLp.type = 'lowpass';
+      crLp.frequency.value = 6800;
       crackleGain = ctx.createGain();
       crackleGain.gain.value = 0;
-      crackleSrc.connect(crackleGain);
+      crackleSrc.connect(crHp);
+      crHp.connect(crLp);
+      crLp.connect(crackleGain);
       crackleGain.connect(master);
       crackleSrc.start();
 
@@ -178,7 +192,7 @@ export const engine = {
   },
   setCrackle(on) {
     if (!crackleGain || !ctx) return;
-    crackleGain.gain.setTargetAtTime(on ? 0.5 : 0, ctx.currentTime, 0.08);
+    crackleGain.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.08);
   },
 
   /** one pass over the analyser, shared by every visual */

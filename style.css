@@ -1364,6 +1364,57 @@ body.lite.cursed #shell { animation: none; }
 .havexyPop[hidden] { display: none; }
 .havexyPop img { width: 34px; height: 34px; }
 .havexyPop span { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+.gtaPop { border-color: rgba(125, 227, 94, .45); }
+.gtaPop img { width: 54px; height: 54px; object-fit: contain; }
+.gtaPop span { color: #7de35e; }
+
+/* ── crime scene tape on the world button - sealed until further notice ── */
+#btnSongWorld { position: relative; overflow: visible; filter: saturate(.5) brightness(.8); pointer-events: none; cursor: not-allowed; }
+#btnSongWorld::before,
+#btnSongWorld::after {
+  position: absolute; left: -16%; right: -16%;
+  pointer-events: none; z-index: 3;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; white-space: nowrap;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 255, 255, .16);
+}
+#btnSongWorld::before {
+  content: 'crime scene \00b7  do not cross \00b7  crime scene \00b7  do not cross \00b7  crime scene';
+  top: 34%; height: 42%;
+  transform: rotate(-6deg);
+  background: #f5c518;
+  color: #14100a;
+  font: 700 5.5px/1 var(--mono);
+  letter-spacing: .16em; text-transform: uppercase;
+  border: 1px solid rgba(0, 0, 0, .45);
+}
+#btnSongWorld::after {
+  content: ''; top: 26%; height: 26%;
+  transform: rotate(7deg);
+  background: repeating-linear-gradient(-45deg, #b32020 0 6px, #f2f2f2 6px 12px);
+  border: 1px solid rgba(0, 0, 0, .35);
+  opacity: .92;
+}
+
+/* ── void engine view ─────────────────────────────────── */
+.voidHud {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 5;
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 18px;
+}
+.voidTitle {
+  font-family: var(--mono); font-size: 11px;
+  letter-spacing: .18em; text-transform: uppercase; color: var(--dim);
+}
+.voidTitle span { color: var(--acc); }
+.voidMini {
+  font: 600 10px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--dim); background: rgba(13, 10, 23, .8);
+  border: 1px solid rgba(167, 139, 250, .35); border-radius: 8px;
+  padding: 7px 11px; cursor: pointer;
+}
+.voidMini:hover { color: var(--ink); background: rgba(167, 139, 250, .16); }
+.voidBack { margin-left: auto; }
 
 /* ===================================================================== tour */
 .tour { position: fixed; inset: 0; z-index: 130; }
