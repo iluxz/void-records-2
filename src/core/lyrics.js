@@ -33,6 +33,10 @@ const PRESETS = {
     head: 'bootloader — minekart',
     plain: '[no lyrics shown]\n\na payphone parody about linux. it does have lyrics.\nlrclib has lyrics too — for a completely different song.\n\n(lrclib thinks a bootloader is apparently a love story.\nlrclib is wrong.)',
   },
+  'vestige.mp3': {
+    head: 'vestige',
+    plain: '[no lyrics shown]\n\nthis one has no lyrics.\nlrclib delivered a whole word-synced set anyway,\ncomplete with a confident little artist credit.\n\n(lrclib matched it to "VESTIGE" by Alexander Vox.\nlrclib is wrong. this is not that vestige.)',
+  },
 };
 
 let cache = safeParse(localStorage.getItem(CACHE_KEY), {});
@@ -43,6 +47,7 @@ let lineEls = [];
 let wordEls = [];      // per line: array of spans, or null
 let currentIdx = -1;
 let currentWord = -1;
+let lastT = -1;
 let body = null;
 let stateNode = null;
 let offsetLabel = null;
@@ -427,24 +432,29 @@ export async function renderLyrics(track, { keepPosition = false } = {}) {
 function paint(time, force = false) {
   if (!lines.length || !body) return;
   const t = time + offset();
+  // seeks and stalls move time by more than a frame ever would
+  const jumped = lastT >= 0 && Math.abs(t - lastT) > 0.6;
+  lastT = t;
 
   let idx = -1;
   for (let i = 0; i < lines.length; i++) {
     if (lines[i].t <= t + 0.12) idx = i; else break;
   }
 
-  if (force || idx !== currentIdx) {
-    const prev = lineEls[currentIdx];
-    if (prev) {
-      if (DB.settings.lyLinger !== false) {
-        // leave the last sung word lit, that is the linger feature
-        const arr = wordEls[currentIdx];
-        if (arr && currentWord >= 0 && arr[currentWord]) {
-          arr[currentWord].classList.remove('now');
-          arr[currentWord].classList.add('linger');
+  if (force || jumped || idx !== currentIdx) {
+    // the line we just left: every word that started gets to linger, no skips
+    if (currentIdx >= 0 && currentIdx !== idx) {
+      const prevRow = lineEls[currentIdx];
+      const prevWords = wordEls[currentIdx];
+      const keep = DB.settings.lyLinger !== false;
+      if (prevWords) {
+        const ws = lines[currentIdx].words || [];
+        for (let i = 0; i < prevWords.length; i++) {
+          prevWords[i].classList.remove('now');
+          prevWords[i].classList.toggle('linger', !!(keep && ws[i] && ws[i].t <= t));
         }
       }
-      prev.classList.remove('now');
+      if (prevRow) prevRow.classList.remove('now');
     }
 
     // jumping backwards: wipe stale linger marks ahead of the playhead
@@ -461,8 +471,6 @@ function paint(time, force = false) {
     const row = lineEls[idx];
     if (row) {
       row.classList.add('now');
-      const arr = wordEls[idx];
-      if (arr) for (const span of arr) span.classList.remove('linger');
       if (DB.settings.lyFollow !== false) {
         const top = row.offsetTop - body.clientHeight / 2 + row.offsetHeight / 2;
         body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
@@ -479,19 +487,17 @@ function paint(time, force = false) {
   for (let i = 0; i < words.length; i++) {
     if (words[i].t <= t + 0.06) wi = i; else break;
   }
-  if (wi === currentWord) return;
+  if (wi === currentWord && !force && !jumped) return;
 
   const arr = wordEls[idx];
   if (!arr) return;
-  if (currentWord >= 0 && arr[currentWord]) {
-    arr[currentWord].classList.remove('now');
-    if (DB.settings.lyLinger !== false) arr[currentWord].classList.add('linger');
+  // paint the whole line from time: skipped words still linger, seeks repaint clean
+  const keep = DB.settings.lyLinger !== false;
+  for (let i = 0; i < arr.length; i++) {
+    arr[i].classList.toggle('now', i === wi);
+    arr[i].classList.toggle('linger', keep && i < wi);
   }
   currentWord = wi;
-  if (wi >= 0 && arr[wi]) {
-    arr[wi].classList.remove('linger');
-    arr[wi].classList.add('now');
-  }
 }
 
 export function updateLyrics(time, playing) {
