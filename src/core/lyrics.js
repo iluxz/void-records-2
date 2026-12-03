@@ -29,6 +29,10 @@ const PRESETS = {
     head: 'minecraft vs. roblox — cam steady',
     plain: '[no lyrics shown]\n\nthe rap battle has words. plenty of them.\nlrclib has words too — just not these ones.\n\n(lrclib matched it to some other battle entirely.\nlrclib is wrong.)',
   },
+  'm14-Q1RzfXrLTE0.webm': {
+    head: 'bootloader — minekart',
+    plain: '[no lyrics shown]\n\na payphone parody about linux. it does have lyrics.\nlrclib has lyrics too — for a completely different song.\n\n(lrclib thinks a bootloader is apparently a love story.\nlrclib is wrong.)',
+  },
 };
 
 let cache = safeParse(localStorage.getItem(CACHE_KEY), {});
