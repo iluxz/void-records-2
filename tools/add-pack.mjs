@@ -1,6 +1,7 @@
 // add-pack — register a downloaded music pack into data/tracks.json + updates.json
-// usage: node tools/add-pack.mjs <meta.txt> <packNumber>
+// usage: node tools/add-pack.mjs <meta.txt> <packNumber> [groups.json]
 // meta.txt lines: videoId|title|channel|ext   (from yt-dlp --print-to-file)
+// groups.json: { "tag name": ["VIDEOID", ...] } — extra tags for matching videos
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,10 +20,26 @@ const SINISTER_MIND = new Set([
   'i-nNbhhd0DA', 'bouOA-WjS7o', 'TlKCz7UPsyc', 'z19-3BcFlZg', '7wqFtDgQ52o'
 ]);
 
+// titles we choose ourselves (nameless videos etc)
+const TITLES = {
+  Bbndg5jgeCI: 'pizza'
+};
+
 const tracksPath = path.join(root, 'data', 'tracks.json');
 const updatesPath = path.join(root, 'data', 'updates.json');
 const data = JSON.parse(fs.readFileSync(tracksPath, 'utf8'));
 const have = new Set(data.tracks.map((t) => t.f));
+
+// optional groups: { "tag": [videoIds] } -> matching videos get those tags too
+const groups = {};
+if (process.argv[4]) {
+  const raw = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
+  for (const [tag, ids] of Object.entries(raw)) {
+    for (const id of ids) {
+      (groups[id.toUpperCase()] ||= []).push(tag);
+    }
+  }
+}
 
 const lines = fs.readFileSync(metaPath, 'utf8').split(/\r?\n/).filter(Boolean);
 let added = 0;
@@ -38,10 +55,12 @@ for (const line of lines) {
   const f = `m${pack}-${vid}.${ext}`;
   if (have.has(f)) { console.log('skip (exists):', f); continue; }
 
-  const name = (title || vid).toLowerCase().trim();
+  const clean = (v) => (v && v !== 'NA' ? v.trim() : '');
+  const name = (TITLES[vid] || clean(title) || clean(channel) || vid).toLowerCase().trim();
   const tags = [];
   if (SINISTER_MIND.has(vid)) tags.push('sinister mind', 'sinistermind');
-  if (channel) tags.push(channel.toLowerCase().trim());
+  if (groups[vid.toUpperCase()]) tags.push(...groups[vid.toUpperCase()]);
+  if (clean(channel)) tags.push(channel.toLowerCase().trim());
   tags.push(`m${pack}`, `pack ${pack}`, `music pack ${pack}`);
 
   data.tracks.push({

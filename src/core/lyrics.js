@@ -25,6 +25,10 @@ const PRESETS = {
     head: 'the furnace',
     plain: '[instrumental]\n\nno vocals on this one — just fire and metal.\npure instrumental, nothing to sing along to.\n\n(lrclib thinks you meant "FURNACE" by Delaire the Liar.\nlrclib is wrong.)',
   },
+  'm13-kPd7TagSE8o.webm': {
+    head: 'minecraft vs. roblox — cam steady',
+    plain: '[no lyrics shown]\n\nthe rap battle has words. plenty of them.\nlrclib has words too — just not these ones.\n\n(lrclib matched it to some other battle entirely.\nlrclib is wrong.)',
+  },
 };
 
 let cache = safeParse(localStorage.getItem(CACHE_KEY), {});
