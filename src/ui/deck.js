@@ -409,6 +409,30 @@ export function videoBgSync(force) {
   else if (vid.paused) { const p = vid.play(); if (p?.catch) p.catch(() => {}); }
 }
 
+// ── background tab fix ──
+// when the tab is hidden, browsers throttle video rendering but audio keeps
+// playing. on return, video is way behind and does a jarring seek+buffer.
+// fix: immediately snap video to audio position the moment the tab is visible.
+let _bgSyncInterval = null;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    // tab went away — stop the background sync interval
+    if (_bgSyncInterval) { clearInterval(_bgSyncInterval); _bgSyncInterval = null; }
+  } else {
+    // tab came back — immediately force-sync both videos, then keep syncing
+    // for a short window until they're locked together
+    videoTick();
+    videoBgSync(true);
+    let attempts = 0;
+    _bgSyncInterval = setInterval(() => {
+      videoTick();
+      videoBgSync(true);
+      attempts++;
+      if (attempts >= 30) { clearInterval(_bgSyncInterval); _bgSyncInterval = null; }
+    }, 200);
+  }
+});
+
 /* ---------------------------------------------------------------- sleep timer */
 function armSleep(minutes) {
   disarmSleep(true);

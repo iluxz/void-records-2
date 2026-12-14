@@ -12,6 +12,9 @@ import { initPanels, isPanelOpen, openPanel, closePanel, panelTab, setPanelTab }
 import { initVisuals, bindPausedProbe, setVisualsLite } from './ui/visuals.js';
 import { initFx, burstConfetti, initFortune, isCursed, maybeSkeleton, popGta, popHavexy, setCursed, setFxLite, toast } from './ui/fx.js';
 import { initTour, start as startTour, tourActive } from './ui/tour.js';
+import { initBatch1 } from './features/batch1.js';
+import { initBatch2 } from './features/batch2.js';
+import { initBatch3 } from './features/batch3.js';
 import { initLyrics, renderLyrics, updateLyrics } from './core/lyrics.js';
 import { songWorld } from './game/songworld.js';
 import { voidView } from './ui/voidview.js';
@@ -50,6 +53,11 @@ async function boot() {
   initPanels({ config, updates: data.updates });
   initLyrics();
   initTour({ done: () => {} });
+
+  // feature batches
+  initBatch1();
+  initBatch2();
+  initBatch3();
   initFortune($('#footFortune'));
   songWorld.init();
   voidView.init();
@@ -127,6 +135,24 @@ function wire() {
     save();
     applyLite(nextMode === 'on' || (nextMode === 'auto' && weakDevice()), { quiet: false });
     toast({ title: `lite: ${nextMode}`, body: nextMode === 'auto' ? 'the deck watches its own frame times and decides.' : nextMode === 'on' ? '30fps, no waves, no particles.' : 'full effects. brave.', label: 'performance', ms: 2600 });
+  });
+
+  // classic mode toggle — void records 1 layout
+  const classicBtn = $('#btnClassic');
+  const applyClassic = (on) => {
+    document.body.classList.toggle('classic', on);
+    if (classicBtn) classicBtn.textContent = on ? 'classic: on' : 'classic';
+    DB.settings.classic = on;
+    save();
+    // re-render shelf so grid layout applies correctly
+    emit('shelfRerender');
+  };
+  // restore saved state
+  if (DB.settings.classic) applyClassic(true);
+  classicBtn?.addEventListener('click', () => {
+    const on = !document.body.classList.contains('classic');
+    applyClassic(on);
+    toast({ title: `classic: ${on ? 'on' : 'off'}`, body: on ? 'back to void records 1 layout. same shelf, same songs.' : 'void records 2 layout.', label: 'ui', ms: 2600 });
   });
 
   // footer
@@ -319,6 +345,10 @@ function wireBus() {
   on('favoritesChanged', () => {
     refreshFavorites();
     scan();
+  });
+
+  on('shelfRerender', () => {
+    renderShelf();
   });
 
   on('award', (def) => {

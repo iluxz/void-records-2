@@ -47,7 +47,7 @@ export function initShelf({ tracks }) {
   const wire = (sel) => {
     const el = $(sel);
     if (!el) return;
-    const run = debounce(() => runSearch(el.value), 120);
+    const run = debounce(() => runSearch(el.value), 300);
     el.addEventListener('input', run);
   };
   wire('#search');
@@ -129,6 +129,7 @@ export function renderShelf() {
   const frag = document.createDocumentFragment();
   const current = nowPlaying();
 
+  // render all rows — browser handles virtualization via content-visibility
   list.forEach((t, i) => {
     const plays = DB.plays[t.id] || 0;
     const dur = durationOf(t);
@@ -160,6 +161,7 @@ export function renderShelf() {
   state.rows.appendChild(frag);
   if (state.empty) state.empty.hidden = list.length > 0;
   if (state.count) state.count.textContent = `${list.length} / ${state.tracks.length}`;
+  state._renderedList = list;
 }
 
 function onRowClick(ev) {
