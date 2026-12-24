@@ -34,6 +34,7 @@ export const DB = {
   last: null,
   tourDone: false,
   cursedSeen: false,
+  foldersOpen: {}, // folder id -> true (song folders, persisted open state)
   settings: { ...DEFAULT_SETTINGS },
 };
 
@@ -49,6 +50,7 @@ export function initState(shelf) {
     DB.settings = { ...DEFAULT_SETTINGS, ...(raw.settings || {}) };
     DB.favs = Array.isArray(DB.favs) ? DB.favs.filter((id) => byId(id)) : [];
     DB.ach = Array.isArray(DB.ach) ? DB.ach : [];
+    DB.foldersOpen = raw.foldersOpen && typeof raw.foldersOpen === 'object' && !Array.isArray(raw.foldersOpen) ? raw.foldersOpen : {};
     DB.hist = Array.isArray(DB.hist) ? DB.hist.slice(0, 120) : [];
   } else {
     importV1();

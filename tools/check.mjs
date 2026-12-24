@@ -120,6 +120,29 @@ try {
   fail('data/tracks.json — ' + err.message);
 }
 
+// 4b. folders: real ids, no track in two folders, sane shape
+try {
+  const fo = JSON.parse(readFileSync(join(root, 'data', 'folders.json'), 'utf8'));
+  const trackIds = new Set(JSON.parse(readFileSync(join(root, 'data', 'tracks.json'), 'utf8')).tracks.map((t) => t.id));
+  const seen = new Set();
+  const fids = new Set();
+  const errs = [];
+  for (const f of fo.folders || []) {
+    if (!f.id || !f.name || !Array.isArray(f.tracks) || f.tracks.length < 2) errs.push(`${f.id || '?'}: bad shape`);
+    if (fids.has(f.id)) errs.push(`duplicate folder id ${f.id}`);
+    fids.add(f.id);
+    for (const t of f.tracks || []) {
+      if (!trackIds.has(t)) errs.push(`${f.id}: unknown track ${t}`);
+      if (seen.has(t)) errs.push(`track ${t} in two folders`);
+      seen.add(t);
+    }
+  }
+  if (errs.length) fail('folders: ' + errs.slice(0, 3).join('; '));
+  else pass(`folders: ${fo.folders.length} folders, ${seen.size} tracks grouped`);
+} catch (err) {
+  fail('data/folders.json — ' + err.message);
+}
+
 // 5. assets the markup points at
 for (const m of html.matchAll(/(?:src|href)="((?!https?:|#|data:)[^"]+)"/g)) {
   const ref = m[1].split('?')[0];

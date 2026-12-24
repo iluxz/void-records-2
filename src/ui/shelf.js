@@ -22,13 +22,20 @@ const state = {
   sort: 'shelf',
   q: '',
   tracks: [],
+  folders: [],
+  folderOf: new Map(), // track id -> folder def
   rows: null,
   empty: null,
   count: null,
 };
 
-export function initShelf({ tracks }) {
+export function initShelf({ tracks, folders }) {
   state.tracks = tracks;
+  state.folders = folders || [];
+  state.folderOf = new Map();
+  for (const f of state.folders) {
+    for (const id of f.tracks) state.folderOf.set(id, f);
+  }
   state.rows = $('#rows');
   state.empty = $('#shelfEmpty');
   state.count = $('#shelfCount');
@@ -128,19 +135,20 @@ export function renderShelf() {
   const list = sortList(state.tracks.filter(passes));
   const frag = document.createDocumentFragment();
   const current = nowPlaying();
+  let num = 0;
 
-  // render all rows — browser handles virtualization via content-visibility
-  list.forEach((t, i) => {
+  const makeRow = (t, inFolder) => {
     const plays = DB.plays[t.id] || 0;
     const dur = durationOf(t);
-    const row = el('div', {
-      class: 'row' + (current && current.id === t.id ? ' isOn' : ''),
+    num++;
+    return el('div', {
+      class: 'row' + (inFolder ? ' inFolder' : '') + (current && current.id === t.id ? ' isOn' : ''),
       dataset: { id: t.id },
       role: 'button',
       tabindex: '0',
       title: t.f,
     }, [
-      el('span', { class: 'rowNum', text: String(i + 1).padStart(3, '0') }),
+      el('span', { class: 'rowNum', text: String(num).padStart(3, '0') }),
       el('span', { class: 'rowName' }, [document.createTextNode(t.n), t.vid ? el('span', { class: 'rowVid', text: 'VID' }) : null]),
       el('span', { class: 'rowPack' + (t.p ? ' has' : ''), text: t.p || '—' }),
       el('span', { class: 'rowWords', text: (t.a || []).slice(0, 3).join(' · ') || '—' }),
@@ -154,8 +162,58 @@ export function renderShelf() {
         text: isFav(t.id) ? '★' : '☆',
       }),
     ]);
-    frag.appendChild(row);
-  });
+  };
+
+  // render rows — browser handles virtualization via content-visibility.
+  // folder blocks land where their first member sorts; members follow in
+  // sort order; later members don't re-emit.
+  const emitted = new Set();
+  for (const t of list) {
+    const f = state.folderOf.get(t.id);
+    if (!f) { frag.appendChild(makeRow(t)); continue; }
+    if (emitted.has(f.id)) continue;
+    emitted.add(f.id);
+
+    const members = list.filter((x) => state.folderOf.get(x.id) === f);
+    let spins = 0;
+    let dur = 0;
+    for (const m of members) { spins += DB.plays[m.id] || 0; dur += durationOf(m) || 0; }
+
+    // open = persisted, OR searching (matches must be visible),
+    // OR holds the record that's playing (current is never hidden)
+    const open = !!DB.foldersOpen[f.id] || !!state.q ||
+      !!(current && members.some((m) => m.id === current.id));
+
+    const head = el('div', {
+      class: 'row folderHead',
+      dataset: { folder: f.id },
+      role: 'button',
+      tabindex: '0',
+      title: f.name,
+    }, [
+      el('span', { class: 'rowNum foldChev' }, [
+        el('span', { class: 'chevClosed', text: '📁' }),
+        el('span', { class: 'chevOpen', text: '📂' }),
+      ]),
+      el('span', { class: 'rowName' }, [
+        document.createTextNode(f.name),
+        el('span', { class: 'rowVid', text: 'FOLDER' }),
+      ]),
+      el('span', { class: 'rowPack has', text: members.length + (members.length === 1 ? ' record' : ' records') }),
+      el('span', { class: 'rowWords', text: '—' }),
+      el('span', { class: 'rowSpins' + (spins ? ' has' : ''), text: spins ? String(spins) : '·' }),
+      el('span', { class: 'rowLen', text: dur ? fmtTime(dur) : '—' }),
+      el('span', {}),
+    ]);
+
+    const body = el('div', { class: 'folderBody' }, members.map((m) => makeRow(m, true)));
+    if (open) body.style.maxHeight = 'none';
+
+    frag.appendChild(el('div', {
+      class: 'folder' + (open ? ' open' : ''),
+      dataset: { fid: f.id },
+    }, [head, body]));
+  }
 
   state.rows.textContent = '';
   state.rows.appendChild(frag);
@@ -164,7 +222,35 @@ export function renderShelf() {
   state._renderedList = list;
 }
 
+// open/close with animation: measure scrollHeight, transition max-height,
+// persist to DB.foldersOpen. no re-render — the rows are already in the DOM.
+function toggleFolder(wrap) {
+  if (!wrap) return;
+  const body = wrap.querySelector('.folderBody');
+  if (!body) return;
+  const fid = wrap.dataset.fid;
+  const opening = !wrap.classList.contains('open');
+  if (opening) {
+    wrap.classList.add('open');
+    body.style.maxHeight = body.scrollHeight + 'px';
+    DB.foldersOpen[fid] = true;
+  } else {
+    body.style.maxHeight = body.scrollHeight + 'px'; // commit current height
+    void body.offsetHeight;                          // so the 0 transition runs
+    wrap.classList.remove('open');
+    body.style.maxHeight = '0px';
+    delete DB.foldersOpen[fid];
+  }
+  save();
+}
+
 function onRowClick(ev) {
+  const head = ev.target.closest('.folderHead');
+  if (head) {
+    ev.stopPropagation();
+    toggleFolder(head.closest('.folder'));
+    return;
+  }
   const star = ev.target.closest('[data-star]');
   if (star) {
     ev.stopPropagation();
@@ -192,6 +278,10 @@ export function markRowCurrent() {
   if (!current) return;
   const row = state.rows.querySelector(`.row[data-id="${current.id}"]`);
   if (row) {
+    // current record sitting in a closed folder → re-render: the render
+    // pass opens any folder holding the playing record
+    const wrap = row.closest('.folder');
+    if (wrap && !wrap.classList.contains('open')) { renderShelf(); return; }
     row.classList.add('isOn');
     const plays = DB.plays[current.id] || 0;
     const cell = row.querySelector('.rowSpins');

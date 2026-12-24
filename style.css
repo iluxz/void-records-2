@@ -2040,3 +2040,26 @@ body.konami .brandName {
   83% { color: #8800ff; }
   100% { color: #ff0000; }
 }
+
+/* ---- song folders (collapsible groups in the shelf) ---- */
+.folderBody {
+  overflow: hidden;
+  max-height: 0; /* JS sets the real height on open — that's what animates */
+  transition: max-height .3s cubic-bezier(.4, 0, .2, 1);
+}
+.foldChev .chevOpen { display: none; }
+.folder.open > .folderHead .foldChev .chevClosed { display: none; }
+.folder.open > .folderHead .foldChev .chevOpen { display: inline; }
+.row.inFolder {
+  padding-left: 46px;
+  background: rgba(0, 0, 0, .18);
+  box-shadow: inset 2px 0 0 var(--acc2);
+}
+.row.inFolder .rowNum { color: var(--dim2); }
+
+/* grid view: the wrappers must not be boxes — folder + body dissolve so
+   head and member rows join the grid as their own cards */
+.rows.gridView .folder,
+.rows.gridView .folderBody { display: contents; }
+.rows.gridView .folder:not(.open) .folderBody { display: none; }
+.rows.gridView .row.inFolder { padding-left: 12px; box-shadow: none; }

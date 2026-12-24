@@ -14,6 +14,7 @@ const SHELL = [
   './manifest.webmanifest',
   './data/config.json',
   './data/tracks.json',
+  './data/folders.json',
   './data/updates.json',
   './src/app.js',
   './src/core/util.js',

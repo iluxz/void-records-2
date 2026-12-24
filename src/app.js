@@ -49,7 +49,7 @@ async function boot() {
   bindPausedProbe(() => !player.audio || player.audio.paused);
 
   initDeck();
-  initShelf({ tracks });
+  initShelf({ tracks, folders: data.folders });
   initPanels({ config, updates: data.updates });
   initLyrics();
   initTour({ done: () => {} });

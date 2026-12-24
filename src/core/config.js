@@ -20,7 +20,7 @@ async function json(url, fallback) {
 
 export async function loadAll() {
   if (cache) return cache;
-  const [config, shelf, updates, lyricIndex, lyricIds] = await Promise.all([
+  const [config, shelf, updates, lyricIndex, lyricIds, folderData] = await Promise.all([
     json('data/config.json', DEFAULT_CONFIG),
     json('data/tracks.json'),
     json('data/updates.json', { entries: [] }),
@@ -28,6 +28,8 @@ export async function loadAll() {
     json('data/lyrics-index.json', {}),
     // curated exact lrclib ids from vr1 — fetch the right lyrics instead of guessing.
     json('data/lyric-ids.json', {}),
+    // optional folder groupings — absent file = flat shelf, no error.
+    json('data/folders.json', { folders: [] }),
   ]);
   const merged = { ...DEFAULT_CONFIG, ...config };
   merged.mediaBase = String(merged.mediaBase || '').replace(/\/+$/, '');
@@ -41,6 +43,7 @@ export async function loadAll() {
     updates: updates.entries || [],
     lyricIndex: lyricIndex && typeof lyricIndex === 'object' ? lyricIndex : {},
     lyricIds: lyricIds && typeof lyricIds === 'object' ? lyricIds : {},
+    folders: folderData && Array.isArray(folderData.folders) ? folderData.folders : [],
   };
   return cache;
 }

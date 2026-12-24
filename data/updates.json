@@ -178,6 +178,16 @@
     "3 new video records on the shelf — pack 15: beanos, the glaceir funk loop, and grass skirt chase.",
     "tagged and searchable in the shelf like everything else."
    ]
+  },
+  {
+   "date": "2026-12-24",
+   "type": "feature",
+   "title": "song folders",
+   "notes": [
+    "the shelf groups related records into folders: click the header to open/close (it animates), members indent under it, the header shows record count + total time + total spins. open state persists across sessions.",
+    "seeded from the real duplicate clusters found in the data: every remix pair (on little cat feet + its trap remix, deep blue x2, if you see me use ubuntu x2, berdly x2, bang bang bang x4, whole server against you x4 ...) plus the long series that never got a pack (bad things x22, sinister minds x17, grim fandango x31, geometry dash x23, tally hall x7). 16 folders, 126 records.",
+    "folders live in data/folders.json so tracks.json stays a flat list and migrate keeps working. search auto-opens folders that match, and the folder holding the playing record always opens itself."
+   ]
   }
  ]
 }
