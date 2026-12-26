@@ -1,6 +1,6 @@
 # void records 2
 
-a record player for a very deep shelf. 503 records, one deck, no framework, no
+a record player for a very deep shelf. a lot of records, one deck, no framework, no
 build step. this is the clean rebuild of `void-records` — the original still
 runs as the archive.
 
