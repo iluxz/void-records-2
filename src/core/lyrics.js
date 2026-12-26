@@ -280,7 +280,13 @@ export function clearLyrics(note) {
   body.appendChild(el('p', { class: 'empty', text: note || 'no words on the shelf for this one.' }));
 }
 
-const offset = () => Number(DB.settings.lyOffset) || 0;
+const offset = () => {
+  const global = Number(DB.settings.lyOffset) || 0;
+  if (global !== 0) return global;
+  const t = nowPlaying();
+  const o = t && Number.isFinite(Number(t.o)) ? Number(t.o) : 0;
+  return o;
+};
 
 function jump(seconds) {
   const a = player.audio;
