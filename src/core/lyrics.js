@@ -37,6 +37,10 @@ const PRESETS = {
     head: 'vestige',
     plain: '[no lyrics shown]\n\nthis one has no lyrics.\nlrclib delivered a whole word-synced set anyway,\ncomplete with a confident little artist credit.\n\n(lrclib matched it to "VESTIGE" by Alexander Vox.\nlrclib is wrong. this is not that vestige.)',
   },
+  'somewhere-i-belong.webm': {
+    head: 'Linkin Park - Somewhere I Belong',
+    synced: "[00:33.38] Tectonic tribulations\n[00:35.62] Sickness that sweeps the nations\n[00:37.79] Beyond these tiny things just\n[00:39.63] Somethin' tells me this is deeper\n[00:41.82] Our minds are special forces\n[00:43.78] Body bags that cover corpses\n[00:46.29] Let it make some sense to me that\n[00:47.80] There's a reason I couldn't keep her\n[00:50.01] I couldn't see, I couldn't've seen it!\n[00:54.22] There's nothin' left, but I can't just leave her be, no!\n[00:58.42] You cast your sight on dreams to ferry 'fore you count all your coins\n[01:02.61] Others will comfort saying they've seen hell and back\u2014 Oh really?\n[01:06.89] Well in this game of glee, turns out the losers made their own ways\n[01:11.37] I should've stopped before I started, and thought\u2014 \"How silly!\"\n[01:16.47] What could it be?\n[01:18.44] What could it be?\n[01:20.42] I just can't take it anymore! (I couldn't see)\n[01:23.87] Played off the fundamentals\n[01:25.72] For in the moment we must\n[01:27.82] But it's inconsequential\n[01:29.94] The norm is not for both of us\n[01:31.94] She thinks it's for the better\n[01:34.12] But I still know how she lies\n[01:36.15] When past apocalypse she'd\n[01:37.99] Spread her falsehood from the other side\n[01:40.33] And since our part\n[01:42.16] It's eaten my heart, girl\n[01:44.56] Where's all the fun, when I\n[01:46.30] Tear their bods apart, now!\n[01:48.83] You throw discretion out the window when you try to be kind\n[01:53.06] But once they leave your zone you're sittin' in the cold \u2014\n[01:56.07] It's chilling!\n[01:57.06] You ponder, pining what may happen, or who could be the next\n[02:01.16] I should've stopped before I started, and thought\u2014 \"How silly!\"\n[02:06.40] What could it be?\n[02:08.47] What could it be?\n[02:10.24] I just can't take it anymore!\n[02:14.30] But I gotta\n[02:16.17] But I gotta\n[02:30.25] You cast your sight on dreams to ferry 'fore you count all your coins\n[02:34.62] Others will comfort saying they've seen hell and back\u2014 Oh really?\n[02:38.51] Well in this game of glee, turns out the losers still made the choice\n[02:42.45] I should've stopped before I started, and thought\u2014 \"How silly!\"\n[02:46.71] I knew myself well 'fore this flower took to me for tending\n[02:50.77] So what's the point with just the blood for watering \u2014 So teary!\n[02:54.92] But still it wilts away, and of the two, it's wiltin' slowly\n[02:59.56] I stand here dead and done, and I have to ask: What's killin' me?\n[03:04.59] What could it be?\n[03:06.59] What could it be?\n[03:09.07] I couldn't see\n[03:11.40] Or was it me\n[03:13.63] Who cut us free?\n[03:15.61] What could it be?\n[03:18.32] I just can't take it anymore\n[03:25.59]",
+  },
 };
 
 let cache = safeParse(localStorage.getItem(CACHE_KEY), {});
@@ -229,7 +233,13 @@ function normalize(res) {
 export async function getLyrics(track) {
   if (!track) return null;
   const preset = PRESETS[track.f];
-  if (preset) return { kind: 'plain', lines: [], plain: preset.plain, note: preset.head, preset: true };
+  if (preset) {
+    if (preset.synced) {
+      const lines = parseLrc(preset.synced);
+      if (lines.length) return { kind: 'synced', lines, plain: preset.plain || '', note: preset.head, preset: true };
+    }
+    return { kind: 'plain', lines: [], plain: preset.plain || '', note: preset.head, preset: true };
+  }
 
   const cached = cache[track.f];
   if (cached) return cached.none ? null : normalize(cached);
@@ -522,7 +532,8 @@ export function hasWords(file) {
 }
 
 export function wordsKind(file) {
-  if (PRESETS[file]) return 'plain';
+  const preset = PRESETS[file];
+  if (preset) return preset.synced ? 'synced' : 'plain';
   const flags = lyricsFlags(file);
   if (!flags) return 'none';
   if (flags.w) return 'word';
